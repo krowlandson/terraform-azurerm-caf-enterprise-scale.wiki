@@ -29,7 +29,7 @@ If location is not specified, the resources will default to the same location se
 
 > IMPORTANT: Ensure the module version is set to the latest, and don't forget to run `terraform init` if upgrading to a later version of the module.
 
-![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/Azure/terraform-azurerm-caf-enterprise-scale?style=flat-square)
+![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/Azure/terraform-azurerm-caf-enterprise-scale?style=flat&logo=github)
 
 ## Example root module
 
@@ -39,8 +39,6 @@ To make the code easier to maintain when extending your configuration, we recomm
 - `variables.tf`
 - `main.tf`
 - `settings.management.tf`
-
-If you wish to deploy the Management resources to a different Subscription context than the one used for Core resources, please refer to our guide for [Multi-Subscription deployment][wiki_provider_configuration_multi].
 
 > TIP: The exact number of resources created depends on the module configuration, but you can expect upwards of 190 resources to be created by this module for this example.
 
@@ -65,6 +63,8 @@ provider "azurerm" {
   features {}
 }
 ```
+
+If you wish to deploy the Management resources to a different Subscription context than the one used for Core resources, please refer to our guide for [Multi-Subscription deployment][wiki_provider_configuration_multi].
 
 **`variables.tf`**
 
@@ -208,7 +208,7 @@ locals {
 
 You have successfully created the default Management Group resource hierarchy, along with the recommended Azure Policy and Access control (IAM) settings for Enterprise-scale.
 
-You can also see that the assigned Subscription has been moved to the `Management` Management Group.
+You have also assigned the current Subscription from your provider configuration to the `management` Management Group.
 
 ## Policy Assignment configuration
 
