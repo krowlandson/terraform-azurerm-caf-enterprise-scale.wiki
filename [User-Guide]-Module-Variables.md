@@ -1,6 +1,6 @@
 ## Overview
 
-The module can be customised using the input variables listed below (click on each `input name` for more details).
+The module can be customized using the input variables listed below (click on each `input name` for more details).
 
 To provide the depth of configuration options needed by the module without creating too many different input variables, we decided to use a number of complex `object({})` type variables.
 Whilst these may look intimidating at first, these are all configured with default values and only need to be updated if you want to start customising the deployment.
@@ -37,7 +37,7 @@ Default: `{}`
 <br>
 
 <!-- markdownlint-disable-next-line MD013 -->
-[**configure_connectivity_resources**][configure_connectivity_resources] `object({ settings = object({ hub_networks = list( object({ enabled = bool config = object({ address_space = list(string) location = string link_to_ddos_protection_plan = bool dns_servers = list(string) bgp_community = string subnets = list( object({ name = string address_prefixes = list(string) network_security_group_id = string route_table_id = string }) ) virtual_network_gateway = object({ enabled = bool config = object({ address_prefix = string # Only support adding a single address prefix for GatewaySubnet subnet gateway_sku_expressroute = string # If specified, will deploy the ExpressRoute gateway into the GatewaySubnet subnet gateway_sku_vpn = string # If specified, will deploy the VPN gateway into the GatewaySubnet subnet }) }) azure_firewall = object({ enabled = bool config = object({ address_prefix = string # Only support adding a single address prefix for AzureFirewallManagementSubnet subnet enable_dns_proxy = bool availability_zones = object({ zone_1 = bool zone_2 = bool zone_3 = bool }) }) }) spoke_virtual_network_resource_ids = list(string) enable_outbound_virtual_network_peering = bool }) }) ) vwan_hub_networks = list(object({})) ddos_protection_plan = object({ enabled = bool config = object({ location = string }) }) dns = object({ enabled = bool config = object({ location = string enable_private_link_by_service = object({ azure_automation_webhook = bool azure_automation_dscandhybridworker = bool azure_sql_database_sqlserver = bool azure_synapse_analytics_sqlserver = bool azure_synapse_analytics_sql = bool storage_account_blob = bool storage_account_table = bool storage_account_queue = bool storage_account_file = bool storage_account_web = bool azure_data_lake_file_system_gen2 = bool azure_cosmos_db_sql = bool azure_cosmos_db_mongodb = bool azure_cosmos_db_cassandra = bool azure_cosmos_db_gremlin = bool azure_cosmos_db_table = bool azure_database_for_postgresql_server = bool azure_database_for_mysql_server = bool azure_database_for_mariadb_server = bool azure_key_vault = bool azure_kubernetes_service_management = bool azure_search_service = bool azure_container_registry = bool azure_app_configuration_stores = bool azure_backup = bool azure_site_recovery = bool azure_event_hubs_namespace = bool azure_service_bus_namespace = bool azure_iot_hub = bool azure_relay_namespace = bool azure_event_grid_topic = bool azure_event_grid_domain = bool azure_web_apps_sites = bool azure_machine_learning_workspace = bool signalr = bool azure_monitor = bool cognitive_services_account = bool azure_file_sync = bool azure_data_factory = bool azure_data_factory_portal = bool azure_cache_for_redis = bool }) private_link_locations = list(string) public_dns_zones = list(string) private_dns_zones = list(string) enable_private_dns_zone_virtual_network_link_on_hubs = bool enable_private_dns_zone_virtual_network_link_on_spokes = bool }) }) }) location = any tags = any advanced = any })`
+[**configure_connectivity_resources**][configure_connectivity_resources] `object({ settings = object({ hub_networks = list( object({ enabled = bool config = object({ address_space = list(string) location = string link_to_ddos_protection_plan = bool dns_servers = list(string) bgp_community = string subnets = list( object({ name = string address_prefixes = list(string) network_security_group_id = string route_table_id = string }) ) virtual_network_gateway = object({ enabled = bool config = object({ address_prefix = string gateway_sku_expressroute = string gateway_sku_vpn = string advanced_vpn_settings = object({ enable_bgp = bool active_active = bool private_ip_address_allocation = string default_local_network_gateway_id = string vpn_client_configuration = list( object({ address_space = list(string) aad_tenant = string aad_audience = string aad_issuer = string root_certificate = list( object({ name = string public_cert_data = string }) ) revoked_certificate = list( object({ name = string public_cert_data = string }) ) radius_server_address = string radius_server_secret = string vpn_client_protocols = list(string) vpn_auth_types = list(string) }) ) bgp_settings = list( object({ asn = number peer_weight = number peering_addresses = list( object({ ip_configuration_name = string apipa_addresses = list(string) }) ) }) ) custom_route = list( object({ address_prefixes = list(string) }) ) }) }) }) azure_firewall = object({ enabled = bool config = object({ address_prefix = string enable_dns_proxy = bool dns_servers = list(string) sku_tier = string base_policy_id = string private_ip_ranges = list(string) threat_intelligence_mode = string threat_intelligence_allowlist = list(string) availability_zones = object({ zone_1 = bool zone_2 = bool zone_3 = bool }) }) }) spoke_virtual_network_resource_ids = list(string) enable_outbound_virtual_network_peering = bool }) }) ) vwan_hub_networks = list( object({ enabled = bool config = object({ address_prefix = string location = string sku = string routes = list( object({ address_prefixes = list(string) next_hop_ip_address = string }) ) expressroute_gateway = object({ enabled = bool config = object({ scale_unit = number }) }) vpn_gateway = object({ enabled = bool config = object({ bgp_settings = list( object({ asn = number peer_weight = number instance_0_bgp_peering_address = list( object({ custom_ips = list(string) }) ) instance_1_bgp_peering_address = list( object({ custom_ips = list(string) }) ) }) ) routing_preference = string scale_unit = number }) }) azure_firewall = object({ enabled = bool config = object({ enable_dns_proxy = bool dns_servers = list(string) sku_tier = string base_policy_id = string private_ip_ranges = list(string) threat_intelligence_mode = string threat_intelligence_allowlist = list(string) availability_zones = object({ zone_1 = bool zone_2 = bool zone_3 = bool }) }) }) spoke_virtual_network_resource_ids = list(string) enable_virtual_hub_connections = bool }) }) ) ddos_protection_plan = object({ enabled = bool config = object({ location = string }) }) dns = object({ enabled = bool config = object({ location = string enable_private_link_by_service = object({ azure_automation_webhook = bool azure_automation_dscandhybridworker = bool azure_sql_database_sqlserver = bool azure_synapse_analytics_sqlserver = bool azure_synapse_analytics_sql = bool storage_account_blob = bool storage_account_table = bool storage_account_queue = bool storage_account_file = bool storage_account_web = bool azure_data_lake_file_system_gen2 = bool azure_cosmos_db_sql = bool azure_cosmos_db_mongodb = bool azure_cosmos_db_cassandra = bool azure_cosmos_db_gremlin = bool azure_cosmos_db_table = bool azure_database_for_postgresql_server = bool azure_database_for_mysql_server = bool azure_database_for_mariadb_server = bool azure_key_vault = bool azure_kubernetes_service_management = bool azure_search_service = bool azure_container_registry = bool azure_app_configuration_stores = bool azure_backup = bool azure_site_recovery = bool azure_event_hubs_namespace = bool azure_service_bus_namespace = bool azure_iot_hub = bool azure_relay_namespace = bool azure_event_grid_topic = bool azure_event_grid_domain = bool azure_web_apps_sites = bool azure_machine_learning_workspace = bool signalr = bool azure_monitor = bool cognitive_services_account = bool azure_file_sync = bool azure_data_factory = bool azure_data_factory_portal = bool azure_cache_for_redis = bool }) private_link_locations = list(string) public_dns_zones = list(string) private_dns_zones = list(string) enable_private_dns_zone_virtual_network_link_on_hubs = bool enable_private_dns_zone_virtual_network_link_on_spokes = bool }) }) }) location = any tags = any advanced = any })`
 
 If specified, will customize the \"Connectivity\" landing zone settings and resources.
 
@@ -62,13 +62,28 @@ Default:
               address_prefix           = "10.100.1.0/24"
               gateway_sku_expressroute = "ErGw2AZ"
               gateway_sku_vpn          = "VpnGw3"
+              advanced_vpn_settings = {
+                enable_bgp                       = null
+                active_active                    = null
+                private_ip_address_allocation    = ""
+                default_local_network_gateway_id = ""
+                vpn_client_configuration         = []
+                bgp_settings                     = []
+                custom_route                     = []
+              }
             }
           }
           azure_firewall = {
             enabled = false
             config = {
-              address_prefix   = "10.100.0.0/24"
-              enable_dns_proxy = true
+              address_prefix                = "10.100.0.0/24"
+              enable_dns_proxy              = true
+              dns_servers                   = []
+              sku_tier                      = ""
+              base_policy_id                = ""
+              private_ip_ranges             = []
+              threat_intelligence_mode      = ""
+              threat_intelligence_allowlist = []
               availability_zones = {
                 zone_1 = true
                 zone_2 = true
@@ -176,7 +191,7 @@ Default:
 <br>
 
 <!-- markdownlint-disable-next-line MD013 -->
-[**configure_management_resources**][configure_management_resources] `object({ settings = object({ log_analytics = object({ enabled = bool config = object({ retention_in_days = number enable_monitoring_for_arc = bool enable_monitoring_for_vm = bool enable_monitoring_for_vmss = bool enable_solution_for_agent_health_assessment = bool enable_solution_for_anti_malware = bool enable_solution_for_azure_activity = bool enable_solution_for_change_tracking = bool enable_solution_for_service_map = bool enable_solution_for_sql_assessment = bool enable_solution_for_updates = bool enable_solution_for_vm_insights = bool enable_sentinel = bool }) }) security_center = object({ enabled = bool config = object({ email_security_contact = string enable_defender_for_acr = bool enable_defender_for_app_services = bool enable_defender_for_arm = bool enable_defender_for_dns = bool enable_defender_for_key_vault = bool enable_defender_for_kubernetes = bool enable_defender_for_servers = bool enable_defender_for_sql_servers = bool enable_defender_for_sql_server_vms = bool enable_defender_for_storage = bool }) }) }) location = any tags = any advanced = any })`
+[**configure_management_resources**][configure_management_resources] `object({ settings = object({ log_analytics = object({ enabled = bool config = object({ retention_in_days = number enable_monitoring_for_arc = bool enable_monitoring_for_vm = bool enable_monitoring_for_vmss = bool enable_solution_for_agent_health_assessment = bool enable_solution_for_anti_malware = bool enable_solution_for_azure_activity = bool enable_solution_for_change_tracking = bool enable_solution_for_service_map = bool enable_solution_for_sql_assessment = bool enable_solution_for_sql_vulnerability_assessment = bool enable_solution_for_sql_advanced_threat_detection = bool enable_solution_for_updates = bool enable_solution_for_vm_insights = bool enable_sentinel = bool }) }) security_center = object({ enabled = bool config = object({ email_security_contact = string enable_defender_for_app_services = bool enable_defender_for_arm = bool enable_defender_for_containers = bool enable_defender_for_dns = bool enable_defender_for_key_vault = bool enable_defender_for_oss_databases = bool enable_defender_for_servers = bool enable_defender_for_sql_servers = bool enable_defender_for_sql_server_vms = bool enable_defender_for_storage = bool }) }) }) location = any tags = any advanced = any })`
 
 If specified, will customize the \"Management\" landing zone settings and resources.
 
@@ -188,31 +203,33 @@ Default:
     log_analytics = {
       enabled = true
       config = {
-        retention_in_days                           = 30
-        enable_monitoring_for_arc                   = true
-        enable_monitoring_for_vm                    = true
-        enable_monitoring_for_vmss                  = true
-        enable_solution_for_agent_health_assessment = true
-        enable_solution_for_anti_malware            = true
-        enable_solution_for_azure_activity          = true
-        enable_solution_for_change_tracking         = true
-        enable_solution_for_service_map             = true
-        enable_solution_for_sql_assessment          = true
-        enable_solution_for_updates                 = true
-        enable_solution_for_vm_insights             = true
-        enable_sentinel                             = true
+        retention_in_days                                 = 30
+        enable_monitoring_for_arc                         = true
+        enable_monitoring_for_vm                          = true
+        enable_monitoring_for_vmss                        = true
+        enable_solution_for_agent_health_assessment       = true
+        enable_solution_for_anti_malware                  = true
+        enable_solution_for_azure_activity                = true
+        enable_solution_for_change_tracking               = true
+        enable_solution_for_service_map                   = true
+        enable_solution_for_sql_assessment                = true
+        enable_solution_for_sql_vulnerability_assessment  = true
+        enable_solution_for_sql_advanced_threat_detection = true
+        enable_solution_for_updates                       = true
+        enable_solution_for_vm_insights                   = true
+        enable_sentinel                                   = true
       }
     }
     security_center = {
       enabled = true
       config = {
         email_security_contact             = "security_contact@replace_me"
-        enable_defender_for_acr            = true
         enable_defender_for_app_services   = true
         enable_defender_for_arm            = true
+        enable_defender_for_containers     = true
         enable_defender_for_dns            = true
         enable_defender_for_key_vault      = true
-        enable_defender_for_kubernetes     = true
+        enable_defender_for_oss_databases  = true
         enable_defender_for_servers        = true
         enable_defender_for_sql_servers    = true
         enable_defender_for_sql_server_vms = true
@@ -370,6 +387,15 @@ Default: `false`
 
 <br>
 
+[**disable_telemetry**][disable_tememetry] `bool`
+
+Will disable module telemetry.
+See link for more information.
+
+Default: `false`
+
+<br>
+
 [**library_path**][library_path] `string`
 
 If specified, sets the path to a custom library folder for archetype artefacts. #check_value artefacts == is it artifacts? Update the code vars code
@@ -426,7 +452,7 @@ Default: `{}`
 
 <br>
 
-[**template_file_variables**][template_file_variables] `map(any)`
+[**template_file_variables**][template_file_variables] `any`
 
 If specified, provides the ability to define custom template variables used when reading in template files from the built-in and custom library_path.
 
@@ -444,7 +470,7 @@ Now you understand how to customize your deployment using the input variables, c
 [//]: # "INSERT LINK LABELS BELOW"
 [//]: # "************************"
 
-[estf-inputs]: https://registry.terraform.io/modules/Azure/caf-enterprise-scale/azurerm/latest?tab=inputs "Terraform Registry: Terraform Module for Cloud Adoption Framework Enterprise-scale - Inputs"
+[estf-inputs]: https://registry.terraform.io/modules/Azure/caf-enterprise-scale/azurerm/latest?tab=inputs "Terraform Registry: Azure landing zones Terraform module - Inputs"
 
 [local_values]:    https://www.terraform.io/docs/language/values/locals.html "Local Values"
 [input_variables]: https://www.terraform.io/docs/language/values/variables.html "Input Variables"
@@ -469,6 +495,7 @@ Now you understand how to customize your deployment using the input variables, c
 [deploy_sap_landing_zones]:         ./%5BVariables%5D-deploy_sap_landing_zones "Instructions for how to use the deploy_sap_landing_zones variable."
 [destroy_duration_delay]:           ./%5BVariables%5D-destroy_duration_delay "Instructions for how to use the destroy_duration_delay variable."
 [disable_base_module_tags]:         ./%5BVariables%5D-disable_base_module_tags "Instructions for how to use the disable_base_module_tags variable."
+[disable_tememetry]:                ./%5BVariables%5D-disable_telemetry "Instructions for how to use the disable_telemetry variable."
 [library_path]:                     ./%5BVariables%5D-library_path "Instructions for how to use the library_path variable."
 [root_id]:                          ./%5BVariables%5D-root_id "Instructions for how to use the root_id variable."
 [root_name]:                        ./%5BVariables%5D-root_name "Instructions for how to use the root_name variable."
