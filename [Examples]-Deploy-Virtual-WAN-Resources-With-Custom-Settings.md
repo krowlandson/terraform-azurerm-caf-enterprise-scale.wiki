@@ -412,8 +412,6 @@ This provides support for services which use region-bound endpoints:
 Because virtual hubs do not support virtual network links, none have been created to connect the private DNS zones to the hub networks.
 The module will still create these for any spoke networks specified by the [spoke_virtual_network_resource_ids][wiki_spoke_virtual_network_resource_ids] input.
 
-> **NOTE:** As we have defined custom locations, note that the default `eastus` location is no longer included.
-
 ## Additional considerations
 
 If you are using [archetype exclusions][wiki_archetype_exclusions] or [custom archetypes][wiki_custom_archetypes] in your code, make sure to not disable DDoS or DNS policies if you require policy integration using this module.
@@ -424,7 +422,7 @@ The relationship between the resources deployed and the policy parameters are de
 Try updating the configuration settings in the `configure_connectivity_resources` local variable to see how this changes your configuration.
 Also try setting your own values in the input variables, and toggling the `deploy_connectivity_resources` input variable to see which resources are created/destroyed.
 
-For more information regarding configuration of this module, please refer to the [Module Variables](%5BUser-Guide%5D-Module-Variables) documentation.
+To learn more about module configuration using input variables, please refer to the [Module Variables](%5BUser-Guide%5D-Module-Variables) documentation.
 
 Looking for further inspiration? Why not try some of our other [examples][wiki_examples]?
 
