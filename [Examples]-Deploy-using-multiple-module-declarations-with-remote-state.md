@@ -1,7 +1,10 @@
 <!-- markdownlint-disable first-line-h1 -->
 ## Overview
 
-This page provides an example of how you could deploy your Azure landing zone using multiple declarations of the module.
+This page provides an example of how you could deploy your Azure landing zone using multiple declarations of the module using remote state to support running in multiple Terraform workspaces.
+
+If you want to use an orchestration module to manage deployment within a single Terraform workspace whilst maintaining code separation, see our [Deploy using multiple module declarations with orchestration][wiki_deploy_using_multiple_module_declarations_with_orchestration] example.
+
 This covers scenarios such as:
 
 | Scenario | Description |
@@ -9,9 +12,6 @@ This covers scenarios such as:
 | Delegate responsibility using GitOps | Where an organization wants to use features such as CODEOWNERS to control who can approve changes to code for resources by category. |
 | Split across multiple state files | Due to the number of resources needed to deploy an Azure landing zone, some customers may want to split deployment across multiple state files. |
 | Simplify maintenance | Using multiple files to control the configuration of resources by scope makes it easier to understand the relationship to resources being managed by that code. |
-
-> **NOTE:**
-> This approach is very similar to the strategy described in [Deploy Using Module Nesting][wiki_deploy_using_module_nesting].
 
 This example builds on top of existing examples, including:
 
@@ -23,226 +23,58 @@ This example builds on top of existing examples, including:
 
 ![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/Azure/terraform-azurerm-caf-enterprise-scale?style=flat&logo=github)
 
-## Example root module
+## Module composition
 
 This example consists of the following modules:
 
-![Example root module composition](./media/400-multi-module-composition.png)
+![Example root module composition](./media/400-multi-module-remote-state-composition.png)
 
 For this example, we recommend splitting the code across the following files (_grouped by folder for each child module_):
 
-- root_module/
-  - [main.tf](#maintf)
-  - [variables.tf](#variablestf)
-  - modules/
-    - connectivity/
-      - [main.tf](#modulesconnectivitymaintf)
-      - [outputs.tf](#modulesconnectivityoutputstf)
-      - [settings.connectivity.tf](#modulesconnectivitysettingsconnectivitytf)
-      - [variables.tf](#modulesconnectivityvariablestf)
-    - core/
-      - [main.tf](#modulescoremaintf)
-      - [settings.core.tf](#modulescoresettingscoretf)
-      - [settings.identity.tf](#modulescoresettingsidentitytf)
-      - [variables.tf](#modulescorevariablestf)
-    - management/
-      - [main.tf](#modulesmanagementmaintf)
-      - [outputs.tf](#modulesmanagementoutputstf)
-      - [settings.management.tf](#modulesmanagementsettingsmanagementtf)
-      - [variables.tf](#modulesmanagementvariablestf)
+- connectivity/
+  - [main.tf](#connectivitymaintf)
+  - [outputs.tf](#connectivityoutputstf)
+  - [settings.connectivity.tf](#connectivitysettingsconnectivitytf)
+  - [variables.tf](#connectivityvariablestf)
+- core/
+  - [main.tf](#coremaintf)
+  - [remote.tf](#coreremotetf)
+  - [settings.core.tf](#coresettingscoretf)
+  - [settings.identity.tf](#coresettingsidentitytf)
+  - [variables.tf](#corevariablestf)
+- management/
+  - [main.tf](#managementmaintf)
+  - [outputs.tf](#managementoutputstf)
+  - [settings.management.tf](#managementsettingsmanagementtf)
+  - [variables.tf](#managementvariablestf)
 
-> **NOTE:** You can find a copy of the code used in this example in the [examples/400-multi](https://github.com/Azure/terraform-azurerm-caf-enterprise-scale/tree/main/examples/400-multi) folder of the module repository.
+> **NOTE:** You can find a copy of the code used in this example in the [examples/400-multi-with-remote-state](https://github.com/Azure/terraform-azurerm-caf-enterprise-scale/tree/main/examples/400-multi-with-remote-state) folder of the module repository.
 
-For simplicity and to show the important concepts, this example will deploy everything using a single root module.
-We have also reduced the number of files used in each module to make the modules easier to understand.
+For simplicity we have also reduced the number of files used in each module to make the modules easier to understand.
 
-The root module acts as an orchestration module, and will group all ALZ module instances into a single Terraform workspace.
-To deploy across multiple Terraform workspaces, simply copy the individual `modules/*` folders and refactor using your preferred approach for linking outputs between Terraform workspaces.
-Be careful to ensure you use consistent inputs across the module instances, as demonstrated in this example.
+This example deploys the resources using multiple Terraform workspaces.
+To ensure the correct information is shared between these module instances, we use remote state data sources.
+
+> **IMPORTANT:** The `local` backend used in the example is for simplicity, but is not recommended for production use.
+> Please reconfigure to use a suitable backend and update the remote state configuration as needed.
 
 For more information on linking modules through remote state, see the following resources:
 
 - [remote_state][terraform_remote_state]
 - [The terraform_remote_state Data Source][terraform_remote_state_data_store]
-- [tfe_outputs][terraform_tfe_outputs] (If using Terraform Cloud or Terraform Enterprise)
+
+If using Terraform Cloud or Terraform Enterprise, consider replacing the [remote_state][terraform_remote_state] data source with the [tfe_outputs][terraform_tfe_outputs] data source.
+
+Each module only needs configuration of a single provider, however the provider for each module should be configured.
+For more information about using the module with multiple providers, please refer to our guide for [multi-subscription deployments][wiki_provider_configuration_multi].
 
 > **TIP:** The exact number of resources created depends on the module configuration, but you can expect around 425 resources to be created by this example.
 
-### `main.tf`
+## Example connectivity module
 
-The `main.tf` file is used as an orchestration module, defining references to multiple instances of the Azure landing zones Terraform module for connectivity, management and core resources.
-To simplify the example, it also includes code to set the provider configuration, including pinning to a specific version (or range of versions) for the AzureRM Provider.
-For production use, we recommend pinning to a specific version, and not using ranges.
+### `connectivity/main.tf`
 
-This example includes logic allowing use of either a single or multiple platform Subscriptions for connectivity and management resources.
-If an identity Subscription is specified, this will be moved to the identity management group but no resources will be deployed to this Subscription.
-
-For more information about using the module with multiple providers, please refer to our guide for [multi-subscription deployments][wiki_provider_configuration_multi].
-
-```hcl
-# Configure Terraform to set the required AzureRM provider
-# version and features{} block
-
-terraform {
-  required_providers {
-    azurerm = {
-      source  = "hashicorp/azurerm"
-      version = ">= 3.19.0"
-    }
-  }
-}
-
-# Define the provider configuration
-
-provider "azurerm" {
-  features {}
-}
-
-# Get the current client configuration from the AzureRM provider
-
-data "azurerm_client_config" "current" {}
-
-# Logic to handle 1-3 platform subscriptions as available
-
-locals {
-  subscription_id_connectivity = coalesce(var.subscription_id_connectivity, local.subscription_id_management)
-  subscription_id_identity     = coalesce(var.subscription_id_identity, local.subscription_id_management)
-  subscription_id_management   = coalesce(var.subscription_id_management, data.azurerm_client_config.current.subscription_id)
-}
-
-# The following module declarations act to orchestrate the
-# independently defined module instances for core,
-# connectivity and management resources
-
-module "connectivity" {
-  source = "./modules/connectivity"
-
-  connectivity_resources_tags  = var.connectivity_resources_tags
-  enable_ddos_protection       = var.enable_ddos_protection
-  primary_location             = var.primary_location
-  root_id                      = var.root_id
-  secondary_location           = var.secondary_location
-  subscription_id_connectivity = local.subscription_id_connectivity
-}
-
-module "management" {
-  source = "./modules/management"
-
-  email_security_contact     = var.email_security_contact
-  log_retention_in_days      = var.log_retention_in_days
-  management_resources_tags  = var.management_resources_tags
-  primary_location           = var.primary_location
-  root_id                    = var.root_id
-  subscription_id_management = local.subscription_id_management
-}
-
-module "core" {
-  source = "./modules/core"
-
-  configure_connectivity_resources = module.connectivity.configuration
-  configure_management_resources   = module.management.configuration
-  primary_location                 = var.primary_location
-  root_id                          = var.root_id
-  root_name                        = var.root_name
-  secondary_location               = var.secondary_location
-  subscription_id_connectivity     = local.subscription_id_connectivity
-  subscription_id_identity         = local.subscription_id_identity
-  subscription_id_management       = local.subscription_id_management
-}
-
-```
-
-### `variables.tf`
-
-The `variables.tf` file is used to declare a couple of example variables which are used to customize deployment of this root module across all capabilities.
-Defaults are provided for simplicity, but these should be replaced or over-ridden with values suitable for your environment.
-
-```hcl
-# Use variables to customize the deployment
-
-variable "root_id" {
-  type        = string
-  description = "Sets the value used for generating unique resource naming within the module."
-  default     = "myorg"
-}
-
-variable "root_name" {
-  type        = string
-  description = "Sets the value used for the \"intermediate root\" management group display name."
-  default     = "My Organization"
-}
-
-variable "primary_location" {
-  type        = string
-  description = "Sets the location for \"primary\" resources to be created in."
-  default     = "northeurope"
-}
-
-variable "secondary_location" {
-  type        = string
-  description = "Sets the location for \"secondary\" resources to be created in."
-  default     = "westeurope"
-}
-
-variable "subscription_id_connectivity" {
-  type        = string
-  description = "Subscription ID to use for \"connectivity\" resources."
-  default     = ""
-}
-
-variable "subscription_id_identity" {
-  type        = string
-  description = "Subscription ID to use for \"identity\" resources."
-  default     = ""
-}
-
-variable "subscription_id_management" {
-  type        = string
-  description = "Subscription ID to use for \"management\" resources."
-  default     = ""
-}
-
-variable "email_security_contact" {
-  type        = string
-  description = "Set a custom value for the security contact email address."
-  default     = "test.user@replace_me"
-}
-
-variable "log_retention_in_days" {
-  type        = number
-  description = "Set a custom value for how many days to store logs in the Log Analytics workspace."
-  default     = 60
-}
-
-variable "enable_ddos_protection" {
-  type        = bool
-  description = "Controls whether to create a DDoS Network Protection plan and link to hub virtual networks."
-  default     = true
-}
-
-variable "connectivity_resources_tags" {
-  type        = map(string)
-  description = "Specify tags to add to \"connectivity\" resources."
-  default = {
-    deployedBy = "terraform/azure/caf-enterprise-scale/examples/l400-multi"
-    demo_type  = "Deploy connectivity resources using multiple module declarations"
-  }
-}
-
-variable "management_resources_tags" {
-  type        = map(string)
-  description = "Specify tags to add to \"management\" resources."
-  default = {
-    deployedBy = "terraform/azure/caf-enterprise-scale/examples/l400-multi"
-    demo_type  = "Deploy management resources using multiple module declarations"
-  }
-}
-
-```
-
-### `modules/connectivity/main.tf`
-
-The `modules/connectivity/main.tf` file contains a customized module declaration to create two hub networks and DNS resources in your connectivity Subscription.
+The `connectivity/main.tf` file contains a customized module declaration to create two hub networks and DNS resources in your connectivity Subscription.
 
 It also includes the necessary Terraform and provider configuration, and an `azurerm_client_config` resource which is used to determine the Tenant ID and Subscription ID values for the context being used to create these resources.
 This is used to ensure the deployment will target your `Tenant Root Group` by default, and to populate the `subscription_id_connectivity` input variable.
@@ -257,6 +89,9 @@ terraform {
       source  = "hashicorp/azurerm"
       version = ">= 3.19.0"
     }
+  }
+  backend "local" {
+    path = "./connectivity.tfstate"
   }
 }
 
@@ -302,9 +137,9 @@ module "alz" {
 
 ```
 
-### `modules/connectivity/outputs.tf`
+### `connectivity/outputs.tf`
 
-The `modules/connectivity/outputs.tf` file contains modules outputs used when connecting the module instances together.
+The `connectivity/outputs.tf` file contains modules outputs used when connecting the module instances together.
 
 The `configuration` output is an important part of this example, as this is used to ensure the same values used to configure the connectivity resources is shared with the core module instance.
 This ensures that managed parameters for policies deployed by the core module instance are configured with values correctly reflecting the resources deployed by this module instance.
@@ -318,11 +153,16 @@ output "configuration" {
   value       = local.configure_connectivity_resources
 }
 
+output "subscription_id" {
+  description = "Subscription ID for the \"connectivity\" resources."
+  value       = var.subscription_id_connectivity
+}
+
 ```
 
-### `modules/connectivity/settings.connectivity.tf`
+### `connectivity/settings.connectivity.tf`
 
-The `modules/connectivity/settings.connectivity.tf` file is used to specify the configuration used for creating the required connectivity resources.
+The `connectivity/settings.connectivity.tf` file is used to specify the configuration used for creating the required connectivity resources.
 
 This is used as an input to the connectivity module instance, but is also shared with the core module instance to ensure consistent configuration between resources and policies.
 
@@ -369,9 +209,9 @@ locals {
 
 ```
 
-### `modules/connectivity/variables.tf`
+### `connectivity/variables.tf`
 
-The `modules/connectivity/variables.tf` file is used to declare a number of variables needed to configure this module.
+The `connectivity/variables.tf` file is used to declare a number of variables needed to configure this module.
 These are populated from the orchestration module, so no default values are specified.
 
 > **NOTE:** If using these modules without the orchestration module, you must either add a `defaultValue` for each variable, or specify each of these when running `terraform plan`.
@@ -382,16 +222,19 @@ These are populated from the orchestration module, so no default values are spec
 variable "root_id" {
   type        = string
   description = "Sets the value used for generating unique resource naming within the module."
+  default     = "myorg"
 }
 
 variable "primary_location" {
   type        = string
   description = "Sets the location for \"primary\" resources to be created in."
+  default     = "northeurope"
 }
 
 variable "secondary_location" {
   type        = string
   description = "Sets the location for \"secondary\" resources to be created in."
+  default     = "westeurope"
 }
 
 variable "subscription_id_connectivity" {
@@ -402,18 +245,25 @@ variable "subscription_id_connectivity" {
 variable "enable_ddos_protection" {
   type        = bool
   description = "Controls whether to create a DDoS Network Protection plan and link to hub virtual networks."
+  default     = true
 }
 
 variable "connectivity_resources_tags" {
   type        = map(string)
   description = "Specify tags to add to \"connectivity\" resources."
+  default = {
+    deployedBy = "terraform/azure/caf-enterprise-scale/examples/l400-multi"
+    demo_type  = "Deploy connectivity resources using multiple module declarations"
+  }
 }
 
 ```
 
-### `modules/core/lib/archetype_definition_customer_online.json`
+## Example core module
 
-The `modules/core/lib/archetype_definition_customer_online.json` file is used to .
+### `core/lib/archetype_definition_customer_online.json`
+
+The `core/lib/archetype_definition_customer_online.json` file is used to .
 
 ```json
 {
@@ -452,9 +302,9 @@ The `modules/core/lib/archetype_definition_customer_online.json` file is used to
 }
 ```
 
-### `modules/core/main.tf`
+### `core/main.tf`
 
-The `modules/core/main.tf` file contains a customized module declaration to create the management group hierarchy and associated policies.
+The `core/main.tf` file contains a customized module declaration to create the management group hierarchy and associated policies.
 
 It also includes the necessary Terraform and provider configuration, and an `azurerm_client_config` resource which is used to determine the Tenant ID and Subscription ID values for the context being used to create these resources.
 This is used to ensure the deployment will target your `Tenant Root Group` by default, and to populate the `subscription_id_xxxxx` input variables.
@@ -469,6 +319,9 @@ terraform {
       source  = "hashicorp/azurerm"
       version = ">= 3.19.0"
     }
+  }
+  backend "local" {
+    path = "./core.tfstate"
   }
 }
 
@@ -519,8 +372,8 @@ module "alz" {
   # to map the subscription to the correct management group,
   # but no resources are created by this module instance
   deploy_connectivity_resources    = false
-  configure_connectivity_resources = var.configure_connectivity_resources
-  subscription_id_connectivity     = var.subscription_id_connectivity
+  configure_connectivity_resources = data.terraform_remote_state.connectivity.outputs.configuration
+  subscription_id_connectivity     = data.terraform_remote_state.connectivity.outputs.subscription_id
 
   # The following inputs ensure that managed parameters are
   # configured correctly for policies relating to management
@@ -528,16 +381,43 @@ module "alz" {
   # to map the subscription to the correct management group,
   # but no resources are created by this module instance
   deploy_management_resources    = false
-  configure_management_resources = var.configure_management_resources
-  subscription_id_management     = var.subscription_id_management
+  configure_management_resources = data.terraform_remote_state.management.outputs.configuration
+  subscription_id_management     = data.terraform_remote_state.management.outputs.subscription_id
 
 }
 
 ```
 
-### `modules/core/settings.core.tf`
+### `core/remote.tf`
 
-The `modules/core/settings.core.tf` file is used to specify the configuration used for creating the required core resources.
+The `core/remote.tf` file contains data sources to get outputs from the remote state for `connectivity` and `management` resources.
+
+```hcl
+# Get the connectivity and management configuration
+# settings from outputs via the respective terraform
+# remote state files
+
+data "terraform_remote_state" "connectivity" {
+  backend = "local"
+
+  config = {
+    path = "${path.module}/../connectivity/connectivity.tfstate"
+  }
+}
+
+data "terraform_remote_state" "management" {
+  backend = "local"
+
+  config = {
+    path = "${path.module}/../management/management.tfstate"
+  }
+}
+
+```
+
+### `core/settings.core.tf`
+
+The `core/settings.core.tf` file is used to specify the configuration used for creating the required core resources.
 
 This is used as an input to the core module instance only, defining which additional management groups to create and to demonstrate some simple custom archetype configuration options.
 
@@ -584,9 +464,9 @@ locals {
 
 ```
 
-### `modules/core/settings.identity.tf`
+### `core/settings.identity.tf`
 
-The `modules/core/settings.identity.tf` file is used to specify the configuration used for configuring policies relating to the identity resources.
+The `core/settings.identity.tf` file is used to specify the configuration used for configuring policies relating to the identity resources.
 
 In this example we are setting the `Deny-Subnet-Without-Nsg` policy assignment `enforcementMode` to `DoNotEnforce`.
 
@@ -607,9 +487,9 @@ locals {
 
 ```
 
-### `modules/core/variables.tf`
+### `core/variables.tf`
 
-The `modules/core/variables.tf` file is used to declare a number of variables needed to configure this module.
+The `core/variables.tf` file is used to declare a number of variables needed to configure this module.
 These are populated from the orchestration module, so no default values are specified.
 
 > **NOTE:** If using these modules without the orchestration module, you must either add a `defaultValue` for each variable, or specify each of these when running `terraform plan`.
@@ -620,53 +500,40 @@ These are populated from the orchestration module, so no default values are spec
 variable "root_id" {
   type        = string
   description = "Sets the value used for generating unique resource naming within the module."
+  default     = "myorg"
 }
 
 variable "root_name" {
   type        = string
   description = "Sets the value used for the \"intermediate root\" management group display name."
+  default     = "My Organization"
 }
 
 variable "primary_location" {
   type        = string
   description = "Sets the location for \"primary\" resources to be created in."
+  default     = "northeurope"
 }
 
 variable "secondary_location" {
   type        = string
   description = "Sets the location for \"secondary\" resources to be created in."
-}
-
-variable "subscription_id_connectivity" {
-  type        = string
-  description = "Subscription ID to use for \"connectivity\" resources."
+  default     = "westeurope"
 }
 
 variable "subscription_id_identity" {
   type        = string
   description = "Subscription ID to use for \"identity\" resources."
-}
-
-variable "subscription_id_management" {
-  type        = string
-  description = "Subscription ID to use for \"management\" resources."
-}
-
-variable "configure_connectivity_resources" {
-  type        = any
-  description = "Configuration settings for \"connectivity\" resources."
-}
-
-variable "configure_management_resources" {
-  type        = any
-  description = "Configuration settings for \"management\" resources."
+  default     = ""
 }
 
 ```
 
-### `modules/management/main.tf`
+## Example management module
 
-The `modules/management/main.tf` file contains a customized module declaration to the Log Analytics workspace, Automation Account and Azure Monitor solutions in your management Subscription.
+### `management/main.tf`
+
+The `management/main.tf` file contains a customized module declaration to the Log Analytics workspace, Automation Account and Azure Monitor solutions in your management Subscription.
 
 It also includes the necessary Terraform and provider configuration, and an `azurerm_client_config` resource which is used to determine the Tenant ID and Subscription ID values for the context being used to create these resources.
 This is used to ensure the deployment will target your `Tenant Root Group` by default, and to populate the `subscription_id_management` input variable.
@@ -681,6 +548,9 @@ terraform {
       source  = "hashicorp/azurerm"
       version = ">= 3.19.0"
     }
+  }
+  backend "local" {
+    path = "./management.tfstate"
   }
 }
 
@@ -726,9 +596,9 @@ module "alz" {
 
 ```
 
-### `modules/management/outputs.tf`
+### `management/outputs.tf`
 
-The `modules/management/outputs.tf` file contains modules outputs used when connecting the module instances together.
+The `management/outputs.tf` file contains modules outputs used when connecting the module instances together.
 
 The `configuration` output is an important part of this example, as this is used to ensure the same values used to configure the management resources is shared with the core module instance.
 This ensures that managed parameters for policies deployed by the core module instance are configured with values correctly reflecting the resources deployed by this module instance.
@@ -742,11 +612,16 @@ output "configuration" {
   value       = local.configure_management_resources
 }
 
+output "subscription_id" {
+  description = "Subscription ID for the \"management\" resources."
+  value       = var.subscription_id_management
+}
+
 ```
 
-### `modules/management/settings.management.tf`
+### `management/settings.management.tf`
 
-The `modules/management/settings.management.tf` file is used to specify the configuration used for creating the required management resources.
+The `management/settings.management.tf` file is used to specify the configuration used for creating the required management resources.
 
 This is used as an input to the management module instance, but is also shared with the core module instance to ensure consistent configuration between resources and policies.
 
@@ -777,9 +652,9 @@ locals {
 
 ```
 
-### `modules/management/variables.tf`
+### `management/variables.tf`
 
-The `modules/management/variables.tf` file is used to declare a number of variables needed to configure this module.
+The `management/variables.tf` file is used to declare a number of variables needed to configure this module.
 These are populated from the orchestration module, so no default values are specified.
 
 > **NOTE:** If using these modules without the orchestration module, you must either add a `defaultValue` for each variable, or specify each of these when running `terraform plan`.
@@ -790,11 +665,13 @@ These are populated from the orchestration module, so no default values are spec
 variable "root_id" {
   type        = string
   description = "Sets the value used for generating unique resource naming within the module."
+  default     = "myorg"
 }
 
 variable "primary_location" {
   type        = string
   description = "Sets the location for \"primary\" resources to be created in."
+  default     = "northeurope"
 }
 
 variable "subscription_id_management" {
@@ -805,23 +682,51 @@ variable "subscription_id_management" {
 variable "email_security_contact" {
   type        = string
   description = "Set a custom value for the security contact email address."
+  default     = "test.user@replace_me"
 }
 
 variable "log_retention_in_days" {
   type        = number
   description = "Set a custom value for how many days to store logs in the Log Analytics workspace."
+  default     = 60
 }
 
 variable "management_resources_tags" {
   type        = map(string)
   description = "Specify tags to add to \"management\" resources."
+  default = {
+    deployedBy = "terraform/azure/caf-enterprise-scale/examples/l400-multi"
+    demo_type  = "Deploy management resources using multiple module declarations"
+  }
 }
 
 ```
 
+## Deploy resources
+
+Due to the multiple workspaces, this example needs to be deployed in the following stages:
+
+1. Connectivity module
+1. Management module
+1. Core module
+
+This ensures all resources are created in the correct order to meet dependency requirements.
+
+> **NOTE:** The deployment order of the `connectivity` and `management` module instances isn't actually important, but both must be completed before deploying the `core` module instance.
+
+From the directory of each module instance, run the following commands:
+
+1. Ensure you have a connection correctly configured with permissions to Azure as per the [Module permissions][wiki_module_permissions] documentation
+1. Initialize the Terraform workspace with the command `terraform init`
+1. Generate a plan with the command `terraform plan -out=tfplan`, being sure to specify the required variables for the `connectivity` and `management` module instances
+1. Review the output of the plan (use the command `terraform show -json ./tfplan` if you want to review the plan as a JSON file)
+1. Start the deployment using the command `terraform apply ./tfplan` and follow the prompts
+1. Once deployment is complete, review the created resources
+1. Repeat the above for the next module instance
+
 ## Next steps
 
-Review the deployed resources to see how this compares to the examples we based this on as (listed [above](#overview)).
+Review the deployed resources to see how this compares to the examples we based this on (as listed [above](#overview)).
 
 Consider how else you might further sub-divide your deployment.
 For example, it's actually possible to implement a single hub per instance and still integrate them for peering.
@@ -839,10 +744,11 @@ Looking for further inspiration? Why not try some of our other [examples][wiki_e
 [terraform_remote_state_data_store]: https://developer.hashicorp.com/terraform/language/state/remote-state-data "The terraform_remote_state Data Source"
 [terraform_tfe_outputs]:             https://registry.terraform.io/providers/hashicorp/tfe/latest/docs/data-sources/outputs "Terraform documentation - tfe_outputs data source"
 
-[wiki_deploy_connectivity_resources_custom]:  %5BExamples%5D-Deploy-Connectivity-Resources-With-Custom-Settings "Wiki - Deploy connectivity resources with custom settings (Hub and Spoke)"
-[wiki_deploy_custom_landing_zone_archetypes]: %5BExamples%5D-Deploy-Custom-Landing-Zone-Archetypes "Wiki - Deploy Custom landing zone archetypes"
-[wiki_deploy_management_resources_custom]:    %5BExamples%5D-Deploy-Management-Resources-With-Custom-Settings "Wiki - Deploy management resources with custom settings"
-[wiki_deploy_using_module_nesting]:           %5BExamples%5D-Deploy-Using-Module-Nesting "Wiki - Deploy using module nesting"
-[wiki_examples]:                              Examples "Wiki - Examples"
-[wiki_module_variables]:                      %5BUser-Guide%5D-Module-Variables "Wiki - Module variables"
-[wiki_provider_configuration_multi]:          %5BUser-Guide%5D-Provider-Configuration#multi-subscription-deployment "Wiki - Provider configuration - Multi subscription deployment"
+[wiki_deploy_connectivity_resources_custom]:                         %5BExamples%5D-Deploy-Connectivity-Resources-With-Custom-Settings "Wiki - Deploy connectivity resources with custom settings (Hub and Spoke)"
+[wiki_deploy_custom_landing_zone_archetypes]:                        %5BExamples%5D-Deploy-Custom-Landing-Zone-Archetypes "Wiki - Deploy Custom landing zone archetypes"
+[wiki_deploy_management_resources_custom]:                           %5BExamples%5D-Deploy-Management-Resources-With-Custom-Settings "Wiki - Deploy management resources with custom settings"
+[wiki_deploy_using_multiple_module_declarations_with_orchestration]: %5BExamples%5D-Deploy-using-module-declarations-with-orchestration "Wiki - Deploy using multiple module declarations with orchestration"
+[wiki_examples]:                                                     Examples "Wiki - Examples"
+[wiki_module_permissions]:                                           %5BUser-Guide%5D-Module-Permissions "Wiki - Module permissions"
+[wiki_module_variables]:                                             %5BUser-Guide%5D-Module-Variables "Wiki - Module variables"
+[wiki_provider_configuration_multi]:                                 %5BUser-Guide%5D-Provider-Configuration#multi-subscription-deployment "Wiki - Provider configuration - Multi subscription deployment"
